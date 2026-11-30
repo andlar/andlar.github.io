@@ -1,0 +1,15 @@
+{
+  "name": "andlar-site-tools",
+  "private": true,
+  "description": "Dev-only helpers for the static site. Nothing here is served to visitors.",
+  "type": "module",
+  "scripts": {
+    "wedding": "node build-wedding-gallery.mjs"
+  },
+  "devDependencies": {
+    "exif-reader": "^2.0.3",
+    "photoswipe": "^5.4.4",
+    "sharp": "^0.35.6",
+    "yauzl": "^3.4.0"
+  }
+}

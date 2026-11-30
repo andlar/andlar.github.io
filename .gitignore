@@ -1,0 +1,7 @@
+# Wedding photo originals stay local; only the generated web copies are published.
+assets/wedding/originals/
+
+# Dev tooling: dependencies, download/build cache, and local config (holds the private Dropbox link)
+tools/node_modules/
+tools/.cache/
+tools/wedding.config.json
