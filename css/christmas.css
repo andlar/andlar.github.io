@@ -1,0 +1,267 @@
+/* Christmas on the Chesapeake
+   Layered on top of reset.css + styles.css; only adds what that page needs. */
+
+:root {
+    --bay-navy: #12355B;
+    --crab-red: #C8282E;
+    --seasoning-gold: #F2C230;
+    --evergreen: #1E4D2B;
+    --sand: #F4E9D8;
+    --snow: #FAFAFA;
+}
+
+/* Theme (same shape as css/themes/*.css) */
+
+body {
+    background:
+        linear-gradient(rgba(18, 53, 91, 0.78), rgba(10, 30, 22, 0.88)),
+        url("../assets/christmas/holly.jpg") center / cover fixed;
+    background-color: var(--bay-navy);
+    overflow-x: hidden;
+}
+
+main {
+    position: relative;
+    z-index: 1;
+    color: var(--snow);
+    padding: 70px 30px 30px;
+    max-width: 960px;
+    margin: 0 auto;
+    box-sizing: border-box;
+}
+
+main a {
+    color: var(--seasoning-gold);
+}
+
+/* Banner: steamed crabs framed in a red-and-white life ring */
+
+.life-ring {
+    display: inline-block;
+    width: clamp(180px, 34vh, 340px);
+    height: clamp(180px, 34vh, 340px);
+    padding: clamp(14px, 2.4vh, 24px);
+    border-radius: 50%;
+    box-sizing: border-box;
+    background: repeating-conic-gradient(var(--crab-red) 0 45deg, var(--snow) 45deg 90deg);
+    box-shadow: 0 0 0 4px var(--seasoning-gold), 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.life-ring img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow: inset 0 0 0 4px var(--seasoning-gold);
+}
+
+main > .intro {
+    color: var(--snow);
+    margin-top: 0.4em;
+    line-height: 1.1;
+    text-shadow: 0 3px 0 var(--crab-red), 0 6px 18px rgba(0, 0, 0, 0.6);
+}
+
+main > .tagline {
+    color: var(--sand);
+}
+
+main > .tagline i {
+    color: var(--seasoning-gold);
+    font-size: 0.8em;
+    margin: 0 0.4em;
+}
+
+/* Gift message: styled like a shipping tag tied with rope */
+
+.gift-tag {
+    position: relative;
+    margin: 0.5rem auto 2rem;
+    max-width: 620px;
+    padding: 2.2rem 2rem 1.6rem;
+    background: var(--sand);
+    color: var(--bay-navy);
+    border-radius: 10px;
+    border: 3px dashed #B08D57;
+    box-shadow: 0 0 0 8px var(--sand), 0 12px 30px rgba(0, 0, 0, 0.45);
+    font-size: 1.1rem;
+    line-height: 1.5;
+}
+
+.gift-tag-icon {
+    position: absolute;
+    top: -1.6rem;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 3.2rem;
+    height: 3.2rem;
+    line-height: 3.2rem;
+    border-radius: 50%;
+    background: var(--crab-red);
+    color: var(--snow);
+    font-size: 1.5rem;
+    box-shadow: 0 0 0 4px var(--seasoning-gold);
+}
+
+.tracking {
+    margin-top: 1.2rem;
+}
+
+.track-button {
+    display: inline-block;
+    padding: 0.7em 1.4em;
+    border-radius: 999px;
+    background: var(--evergreen);
+    color: var(--snow);
+    text-decoration: none;
+    font-weight: 600;
+    box-shadow: 0 4px 0 #0F2A17;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.track-button:hover,
+.track-button:focus {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 #0F2A17;
+}
+
+.tracking-pending {
+    font-style: italic;
+    color: #6A5A3E;
+}
+
+/* JS toggles these based on whether the tracking href is filled in */
+.tracking.has-link .tracking-pending,
+.tracking:not(.has-link) .track-button {
+    display: none;
+}
+
+/* Gallery */
+
+.gallery {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 30px;
+    margin-bottom: 1.5rem;
+}
+
+.polaroid {
+    background: var(--snow);
+    padding: 12px 12px 8px;
+    width: 300px;
+    max-width: 100%;
+    box-sizing: border-box;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+    transform: rotate(-2.5deg);
+}
+
+.polaroid:nth-child(2) {
+    transform: rotate(2deg);
+}
+
+.polaroid img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+}
+
+.polaroid figcaption {
+    color: var(--bay-navy);
+    font-family: 'Reem Kufi', sans-serif;
+    padding-top: 8px;
+}
+
+hr {
+    border: 0;
+    height: 6px;
+    background: repeating-linear-gradient(45deg, var(--crab-red) 0 10px, var(--snow) 10px 20px);
+    border-radius: 3px;
+    opacity: 0.8;
+}
+
+.credits {
+    font-size: 0.7rem;
+    line-height: 1.5;
+    color: rgba(250, 250, 250, 0.7);
+    padding-bottom: 1rem;
+}
+
+/* String of lights across the top (bulbs injected by js/christmas.js) */
+
+.lights {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 50px;
+    z-index: 2;
+    display: flex;
+    justify-content: space-around;
+    pointer-events: none;
+    border-top: 3px solid #2B2B2B;
+}
+
+.lights span {
+    position: relative;
+    top: 6px;
+    width: 12px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--bulb);
+    box-shadow: 0 4px 18px 3px var(--bulb);
+    animation: twinkle 2s ease-in-out infinite alternate;
+}
+
+.lights span:nth-child(odd) {
+    top: 14px;
+}
+
+.lights span::before {
+    content: "";
+    position: absolute;
+    top: -6px;
+    left: 2px;
+    width: 8px;
+    height: 7px;
+    background: #444;
+    border-radius: 2px;
+}
+
+@keyframes twinkle {
+    from { opacity: 1; }
+    to { opacity: 0.35; box-shadow: none; }
+}
+
+/* Falling snow (and the occasional crab) */
+
+.snow {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+}
+
+.snow span {
+    position: absolute;
+    top: -2em;
+    color: var(--snow);
+    opacity: 0.85;
+    animation: fall linear infinite;
+}
+
+@keyframes fall {
+    to { transform: translate(var(--drift), 110vh) rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lights span,
+    .snow span {
+        animation: none;
+    }
+    .snow {
+        display: none;
+    }
+}
