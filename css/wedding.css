@@ -1,6 +1,22 @@
 /* Wedding photo gallery. Layered on reset.css + styles.css + the active theme. */
 
+/* Soft charcoal colours for this page only; they override the site-wide theme. */
+:root {
+    --wedding-bg: #2B2D30;
+    --wedding-fg: #E4E1DC;
+}
+
+html {
+    background: var(--wedding-bg);
+}
+
+.icons-social a {
+    color: var(--wedding-fg);
+}
+
 main {
+    background: var(--wedding-bg);
+    color: var(--wedding-fg);
     justify-content: flex-start;
     padding-top: 40px;
     padding-bottom: 20px;
@@ -20,7 +36,7 @@ main {
     aspect-ratio: 1 / 1;
     overflow: hidden;
     border-radius: 6px;
-    background: rgba(0, 0, 0, 0.06);
+    background: rgba(255, 255, 255, 0.06);
 }
 
 .gallery img {
@@ -37,11 +53,10 @@ main {
     filter: brightness(1.05);
 }
 
-/* Shuffle / Chronological segmented toggle.
-   Colors match css/themes/active.css; update these two if the theme changes. */
+/* Shuffle / Chronological segmented toggle, in the page colours above. */
 .order-toggle {
-    --toggle-fg: #4B5658;
-    --toggle-bg: #EDEDED;
+    --toggle-fg: var(--wedding-fg);
+    --toggle-bg: var(--wedding-bg);
     display: inline-flex;
     align-self: center;
     margin: 0 auto 1.2rem;
@@ -94,5 +109,291 @@ main {
 @media (prefers-reduced-motion: reduce) {
     .gallery img {
         transition: none;
+    }
+}
+
+/* ---------- Guestbook overlay (js/wedding-guestbook.js) ---------- */
+
+.guestbook {
+    --paper: #fbf6e8;
+    --ink: #2b3a67;
+    --rule: rgba(70, 110, 170, 0.22);
+    --cover: #6b2d2d;
+    --line: 2.2rem;
+    width: min(1040px, 94vw);
+    max-width: none;
+    max-height: 94vh;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: visible;
+}
+
+.guestbook::backdrop {
+    background: rgba(30, 30, 30, 0.55);
+}
+
+/* Blur the page behind the book. */
+body.guestbook-open main {
+    filter: blur(6px);
+}
+
+body.guestbook-open {
+    overflow: hidden;
+}
+
+/* The cover peeks out around two facing pages. */
+.guestbook-book {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--cover);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    transform: rotate(-0.8deg);
+    color: var(--ink);
+    text-align: left;
+}
+
+.guestbook-page {
+    padding: var(--line) 2rem;
+    background-color: var(--paper);
+    background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent calc(var(--line) - 1px),
+        var(--rule) calc(var(--line) - 1px),
+        var(--rule) var(--line)
+    );
+    background-position: 0 0.4rem;
+    font-family: 'Caveat', cursive;
+    font-size: 1.35rem;
+    line-height: var(--line);
+}
+
+/* Shadows toward the spine make the pages curve into the binding. */
+.guestbook-page-left {
+    border-radius: 6px 0 0 6px;
+    box-shadow: inset -22px 0 26px -20px rgba(0, 0, 0, 0.35);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.guestbook-page-right {
+    border-radius: 0 6px 6px 0;
+    box-shadow: inset 22px 0 26px -20px rgba(0, 0, 0, 0.35);
+}
+
+.guestbook-names {
+    font-family: 'Caveat', cursive;
+    font-size: 3rem;
+    font-weight: 700;
+    line-height: calc(var(--line) * 2);
+    margin: 0;
+}
+
+.guestbook-date {
+    margin: 0 0 var(--line);
+}
+
+.guestbook-welcome {
+    margin: 0;
+}
+
+.guestbook-types {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.55em;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.guestbook-types legend {
+    padding: 0;
+    float: left; /* lets the legend sit in the flex row like the labels */
+}
+
+.guestbook-types label {
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+/* Native radios stay focusable but hidden; the span draws a hand-drawn tick box. */
+.guestbook-types input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+
+.guestbook-types span::before {
+    content: "";
+    display: inline-block;
+    width: 0.9em;
+    height: 0.9em;
+    margin-right: 0.25em;
+    border: 2px solid var(--ink);
+    border-radius: 3px 5px 2px 4px;
+    vertical-align: -0.1em;
+    text-align: center;
+    line-height: 0.8em;
+    font-weight: 700;
+}
+
+.guestbook-types input:checked + span::before {
+    content: "\2713";
+}
+
+.guestbook-types input:focus-visible + span {
+    outline: 2px dashed var(--ink);
+    outline-offset: 2px;
+}
+
+.guestbook-field {
+    display: block;
+}
+
+.guestbook-field span {
+    display: block;
+}
+
+.guestbook-field input,
+.guestbook-field textarea {
+    display: block;
+    width: 100%;
+    padding: 0 0.2em;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 1.6rem;
+    line-height: var(--line);
+    resize: none;
+}
+
+.guestbook-field input {
+    height: var(--line);
+    border-bottom: 2px dotted rgba(43, 58, 103, 0.45);
+}
+
+.guestbook-field input:focus,
+.guestbook-field textarea:focus {
+    outline: none;
+    background: rgba(255, 230, 150, 0.25);
+}
+
+.guestbook-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.6em;
+    margin-top: var(--line);
+}
+
+.guestbook-actions [hidden] {
+    display: none;
+}
+
+.guestbook-actions button {
+    font: inherit;
+    font-size: 1.4rem;
+    padding: 0.1em 0.9em;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+}
+
+.guestbook-actions .guestbook-submit {
+    background: var(--ink);
+    color: var(--paper);
+}
+
+.guestbook-actions button:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+}
+
+.guestbook-privacy {
+    margin: 0;
+    text-align: right;
+    font-size: 1.1rem;
+    opacity: 0.8;
+}
+
+/* Off-screen rather than display: none, which some bots skip. */
+.guestbook-trap {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+/* Phones: a single page, with the welcome above the form. */
+@media (max-width: 860px) {
+    .guestbook {
+        overflow: auto;
+    }
+
+    .guestbook-book {
+        grid-template-columns: 1fr;
+        transform: none;
+        padding: 8px;
+    }
+
+    .guestbook-page {
+        padding: calc(var(--line) / 2) 1.2rem;
+    }
+
+    /* The halves read as one page, split by a soft, even band that fades in and out. */
+    .guestbook-page-left,
+    .guestbook-page-right {
+        position: relative;
+        box-shadow: none;
+    }
+
+    .guestbook-page-left {
+        border-radius: 6px 6px 0 0;
+        padding-bottom: 1.4rem;
+    }
+
+    .guestbook-page-right {
+        border-radius: 0 0 6px 6px;
+        padding-top: 1.4rem;
+    }
+
+    .guestbook-page-left::after,
+    .guestbook-page-right::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 22px;
+        pointer-events: none;
+    }
+
+    .guestbook-page-left::after {
+        bottom: 0;
+        background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.1));
+    }
+
+    .guestbook-page-right::before {
+        top: 0;
+        background: linear-gradient(to top, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.1));
+    }
+
+    .guestbook-names {
+        font-size: 2.4rem;
+        line-height: calc(var(--line) * 1.5);
+    }
+
+    .guestbook-date {
+        margin-bottom: 0;
     }
 }
