@@ -22,6 +22,19 @@
 //
 // Re-running is cheap: photos whose fingerprint (zip CRC + size, or file size + mtime) is
 // unchanged are skipped, and outputs whose source photo is gone are deleted.
+//
+// Reviewing photos (optional): tools/wedding.exclude.json lists IDs to leave out and IDs
+// to flag as Hasher photos, as { "discard": ["004823f0e7c2", ...], "hasher": [...] }.
+// Both lists are optional. The local review page (tools/wedding-review.html) produces this
+// file. Every photo gets "hasher": true or false in photos.js and the review data; photos
+// not in the "hasher" list are false. Discard wins: a photo in both lists counts as
+// discarded with hasher false, and the build prints a warning.
+// The build moves discarded photos' files to tools/.cache/excluded/
+// rather than deleting them, so they stay viewable in the review page and come back without
+// re-rendering if un-discarded. It also writes tools/.cache/review-data.js, which holds the
+// original paths and must never be published (tools/.cache/ is git-ignored).
+//
+// Overrides for testing: WEDDING_CACHE_DIR and WEDDING_EXCLUDE_FILE environment variables.
 
 import { createHash } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
@@ -39,8 +52,12 @@ const repoRoot = path.resolve(toolsDir, '..');
 const outDir = path.resolve(process.argv[3] ?? path.join(repoRoot, 'assets', 'wedding'));
 const fullDir = path.join(outDir, 'full');
 const thumbDir = path.join(outDir, 'thumbs');
-const cacheDir = path.join(toolsDir, '.cache');
+const cacheDir = path.resolve(process.env.WEDDING_CACHE_DIR ?? path.join(toolsDir, '.cache'));
 const buildCachePath = path.join(cacheDir, `build-${sha1(outDir).slice(0, 8)}.json`);
+const excludePath = path.resolve(process.env.WEDDING_EXCLUDE_FILE ?? path.join(toolsDir, 'wedding.exclude.json'));
+const parkedFullDir = path.join(cacheDir, 'excluded', 'full');
+const parkedThumbDir = path.join(cacheDir, 'excluded', 'thumbs');
+const reviewDataPath = path.join(cacheDir, 'review-data.js');
 
 const FULL_SIZE = 2048;
 const THUMB_SIZE = 600;
@@ -114,8 +131,8 @@ function decodeEntryName(buf) {
 }
 
 // Returns a clean "a/b/c.jpg" path, or null for entries to skip. Dropbox zips include a
-// "/" entry for the shared folder itself. Names are only used for sorting and slugs, never
-// as filesystem paths, but anything with ".." is skipped anyway.
+// "/" entry for the shared folder itself. The script only uses names for sorting and
+// hashed IDs, never as filesystem paths, but it skips anything with ".." anyway.
 function normalizeEntryName(name) {
   const relPath = name.replace(/\\/g, '/').replace(/^\/+/, '');
   if (relPath === '' || relPath.split('/').includes('..')) return null;
@@ -241,16 +258,43 @@ async function removeStale(dir, keep) {
   for (const f of await readdir(dir)) {
     if (f.endsWith('.jpg') && !keep.has(f)) {
       await unlink(path.join(dir, f));
-      console.log(`  removed stale ${path.basename(dir)}/${f}`);
+      console.log(`  removed stale ${path.basename(path.dirname(dir))}/${path.basename(dir)}/${f}`);
     }
   }
 }
 
+// Reads the review file's discard and hasher lists. IDs may be written with or without ".jpg".
+async function loadReviewLists() {
+  const data = await readJson(excludePath, {});
+  const list = (key) => {
+    const ids = data[key] ?? [];
+    if (!Array.isArray(ids)) {
+      throw new Error(`${excludePath} must look like { "discard": ["<id>", ...], "hasher": ["<id>", ...] }`);
+    }
+    return new Set(ids.map((id) => String(id).replace(/\.jpg$/i, '')));
+  };
+  return { discards: list('discard'), hashers: list('hasher') };
+}
+
+// Moves a photo's full + thumb pair between the live and parked folders, if the pair exists.
+async function movePair(name, fromFull, fromThumb, toFull, toThumb) {
+  const srcFull = path.join(fromFull, name);
+  const srcThumb = path.join(fromThumb, name);
+  if (!(await exists(srcFull)) || !(await exists(srcThumb))) return false;
+  await rename(srcFull, path.join(toFull, name));
+  await rename(srcThumb, path.join(toThumb, name));
+  return true;
+}
+
+const toolsRelative = (abs) => path.relative(toolsDir, abs).split(path.sep).join('/');
+
 async function main() {
   const source = await resolveSource();
-  await mkdir(fullDir, { recursive: true });
-  await mkdir(thumbDir, { recursive: true });
+  for (const dir of [fullDir, thumbDir, parkedFullDir, parkedThumbDir]) {
+    await mkdir(dir, { recursive: true });
+  }
 
+  const { discards, hashers } = await loadReviewLists();
   const { photos: found, close } = await openSource(source);
   const cache = await readJson(buildCachePath, {});
   const nextCache = {};
@@ -262,9 +306,13 @@ async function main() {
   const nameByKey = new Map(Object.entries(cache).map(([name, entry]) => [entry.key, name]));
 
   const used = new Set();
+  const liveNames = new Set();
+  const parkedNames = new Set();
   const manifest = [];
+  const review = [];
   let built = 0;
   let renamed = 0;
+  let moved = 0;
   let failed = 0;
 
   try {
@@ -272,23 +320,39 @@ async function main() {
       const hash = sha1(photo.relPath);
       let outName = hash.slice(0, ID_LENGTH) + '.jpg';
       if (used.has(outName)) outName = hash + '.jpg'; // vanishingly rare prefix collision
+      const id = outName.replace(/\.jpg$/, '');
+      const discarded = discards.has(id);
+      const hasher = !discarded && hashers.has(id);
 
-      const fullPath = path.join(fullDir, outName);
-      const thumbPath = path.join(thumbDir, outName);
+      // Discarded photos live in the git-ignored parked folders; kept ones in assets/wedding.
+      const [destFull, destThumb] = discarded ? [parkedFullDir, parkedThumbDir] : [fullDir, thumbDir];
+      const [otherFull, otherThumb] = discarded ? [fullDir, thumbDir] : [parkedFullDir, parkedThumbDir];
+      const fullPath = path.join(destFull, outName);
+      const thumbPath = path.join(destThumb, outName);
       const key = `${photo.relPath}|${photo.fingerprint}`;
 
       try {
         let dims = cache[outName]?.key === key ? cache[outName] : null;
 
+        // Discard status changed since the last build: move the files instead of re-rendering.
+        if (dims && !(await exists(fullPath)) &&
+            (await movePair(outName, otherFull, otherThumb, destFull, destThumb))) {
+          moved++;
+          console.log(`  ${discarded ? 'discarded' : 'restored'} ${outName}`);
+        }
+
         const oldName = nameByKey.get(key);
         if (!dims && oldName && oldName !== outName && !used.has(oldName)) {
-          const oldFull = path.join(fullDir, oldName);
-          const oldThumb = path.join(thumbDir, oldName);
-          if ((await exists(oldFull)) && (await exists(oldThumb))) {
-            await rename(oldFull, fullPath);
-            await rename(oldThumb, thumbPath);
-            dims = cache[oldName];
-            renamed++;
+          for (const [fromFull, fromThumb] of [[destFull, destThumb], [otherFull, otherThumb]]) {
+            const oldFull = path.join(fromFull, oldName);
+            const oldThumb = path.join(fromThumb, oldName);
+            if ((await exists(oldFull)) && (await exists(oldThumb))) {
+              await rename(oldFull, fullPath);
+              await rename(oldThumb, thumbPath);
+              dims = cache[oldName];
+              renamed++;
+              break;
+            }
           }
         }
 
@@ -305,13 +369,26 @@ async function main() {
           dims = { ...dims, taken: await captureTime(await photo.read()) };
         }
         used.add(outName);
+        (discarded ? parkedNames : liveNames).add(outName);
         nextCache[outName] = dims;
-        manifest.push({
-          full: `full/${outName}`,
-          thumb: `thumbs/${outName}`,
-          width: dims.width,
-          height: dims.height,
-          taken: dims.taken
+        if (!discarded) {
+          manifest.push({
+            full: `full/${outName}`,
+            thumb: `thumbs/${outName}`,
+            width: dims.width,
+            height: dims.height,
+            taken: dims.taken,
+            hasher
+          });
+        }
+        review.push({
+          id,
+          source: photo.relPath,
+          taken: dims.taken,
+          discarded,
+          hasher,
+          full: toolsRelative(fullPath),
+          thumb: toolsRelative(thumbPath)
         });
       } catch (err) {
         failed++;
@@ -322,19 +399,42 @@ async function main() {
     close();
   }
 
-  await removeStale(fullDir, used);
-  await removeStale(thumbDir, used);
+  await removeStale(fullDir, liveNames);
+  await removeStale(thumbDir, liveNames);
+  await removeStale(parkedFullDir, parkedNames);
+  await removeStale(parkedThumbDir, parkedNames);
 
-  await mkdir(cacheDir, { recursive: true });
+  const knownIds = new Set(review.map((r) => r.id));
+  const unmatched = [...new Set([...discards, ...hashers])].filter((id) => !knownIds.has(id));
+  for (const id of unmatched) {
+    console.warn(`  warning: ${path.basename(excludePath)} lists ${id}, which matches no photo`);
+  }
+  for (const id of hashers) {
+    if (discards.has(id) && knownIds.has(id)) {
+      console.warn(`  warning: ${path.basename(excludePath)} lists ${id} as both discard and hasher; ` +
+        'treating it as discarded');
+    }
+  }
+
   await writeFile(buildCachePath, JSON.stringify(nextCache, null, 2));
   await writeFile(
     path.join(outDir, 'photos.js'),
     '// Generated by tools/build-wedding-gallery.mjs. Do not edit by hand.\n' +
       `window.WEDDING_PHOTOS = ${JSON.stringify(manifest, null, 2)};\n`
   );
+  // Local-only data for tools/wedding-review.html. Contains original paths: never publish.
+  await writeFile(
+    reviewDataPath,
+    '// Generated by tools/build-wedding-gallery.mjs for tools/wedding-review.html. Local only.\n' +
+      `window.WEDDING_REVIEW = ${JSON.stringify({ unmatched, photos: review }, null, 2)};\n`
+  );
 
-  console.log(`Done: ${manifest.length} photo(s) in gallery, ${built} (re)built` +
-    (renamed ? `, ${renamed} renamed` : '') + (failed ? `, ${failed} FAILED` : '') + '.');
+  const discardedCount = review.filter((r) => r.discarded).length;
+  const hasherCount = manifest.filter((m) => m.hasher).length;
+  console.log(`Done: ${manifest.length} photo(s) in gallery (${hasherCount} hasher), ` +
+    `${discardedCount} discarded, ` +
+    `${built} (re)built` + (renamed ? `, ${renamed} renamed` : '') +
+    (moved ? `, ${moved} moved` : '') + (failed ? `, ${failed} FAILED` : '') + '.');
   if (failed) process.exitCode = 1;
 }
 
