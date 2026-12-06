@@ -1,22 +1,8 @@
 /* Wedding photo gallery. Layered on reset.css + styles.css + the active theme. */
 
-/* Soft charcoal colours for this page only; they override the site-wide theme. */
-:root {
-    --wedding-bg: #2B2D30;
-    --wedding-fg: #E4E1DC;
-}
-
-html {
-    background: var(--wedding-bg);
-}
-
-.icons-social a {
-    color: var(--wedding-fg);
-}
+/* Page colours come from the site theme (--theme-bg and --theme-fg in active.css). */
 
 main {
-    background: var(--wedding-bg);
-    color: var(--wedding-fg);
     justify-content: flex-start;
     padding-top: 40px;
     padding-bottom: 20px;
@@ -55,8 +41,8 @@ main {
 
 /* Shuffle / Chronological segmented toggle, in the page colours above. */
 .order-toggle {
-    --toggle-fg: var(--wedding-fg);
-    --toggle-bg: var(--wedding-bg);
+    --toggle-fg: var(--theme-fg);
+    --toggle-bg: var(--theme-bg);
     display: inline-flex;
     align-self: center;
     margin: 0 auto 1.2rem;

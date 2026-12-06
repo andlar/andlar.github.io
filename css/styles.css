@@ -64,19 +64,16 @@ main > .tagline {
     font-weight: 100;
 }
 
-main > .events {
-    display: flex;
-    gap: 20px;
-}
-
-main > .events > ul {
-    flex-basis: 33%;
-}
-
 .icons-social i {
     padding: 10px;
 }
 
 hr {
     width: 100%;
+}
+
+/* Icons inside text links: keep the underline off the icon and the gap after it. */
+main a > .fas {
+    display: inline-block;
+    margin-right: 0.35em;
 }

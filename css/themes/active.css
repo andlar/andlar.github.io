@@ -1,14 +1,26 @@
-/* Theme */
+/* Theme: soft charcoal */
 
+:root {
+	--theme-bg: #2B2D30;
+	--theme-fg: #E4E1DC;
+}
+
+html,
 main {
-	background: #EDEDED;
-	color: #4B5658;
+	background: var(--theme-bg);
+	color: var(--theme-fg);
+}
+
+main a {
+	color: var(--theme-fg);
+	text-decoration: underline;
 }
 
 .icons-social a {
-	color: #4B5658;
+	color: var(--theme-fg);
+	text-decoration: none;
 }
 
-.icons-social a svg path{
-	fill: #4B5658;
+.icons-social a svg path {
+	fill: var(--theme-fg);
 }
